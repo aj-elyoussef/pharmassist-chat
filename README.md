@@ -178,8 +178,7 @@ pharmassist-chat/
 ## 👤 Author
 
 **Ahmad Jamal El-Youssef**, AI Engineer
-Built to demonstrate high-safety conversational agents that combine external medical APIs with strict
-clinical boundary enforcement.
+
 
 ## 📄 License
 
