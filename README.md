@@ -2,7 +2,7 @@
 
 **Interactive Medication Adherence & Side-Effect Coach**
 
-![CI](https://github.com/YOUR-USERNAME/pharmassist-chat/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/aj-elyoussef/pharmassist-chat/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
@@ -59,7 +59,7 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/pharmassist-chat.git
+git clone https://github.com/aj-elyoussef/pharmassist-chat.git
 cd pharmassist-chat
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
@@ -177,7 +177,7 @@ pharmassist-chat/
 
 ## 👤 Author
 
-**Ahmad Jamal El-Youssef**, Independent Researcher
+**Ahmad Jamal El-Youssef**, AI Engineer
 Built to demonstrate high-safety conversational agents that combine external medical APIs with strict
 clinical boundary enforcement.
 
