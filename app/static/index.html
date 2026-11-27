@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PharmAssist-Chat</title>
+<style>
+  :root {
+    --bg: #f5f7f8; --panel: #ffffff; --ink: #1d2a33; --muted: #5d6b75; --line: #dde3e7;
+    --brand: #0f766e; --brand-soft: #e6f4f2; --danger: #b42318; --danger-soft: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .tag { font-size: 12px; color: var(--muted); }
+  .disclaimer { background: #fff8e6; border-bottom: 1px solid #f0dca8; padding: 8px 20px; font-size: 13px; color: #6b4e00; }
+  main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  #chat { display: flex; flex-direction: column; height: calc(100vh - 150px); min-height: 480px; }
+  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .assistant { align-self: flex-start; background: var(--brand-soft); border-bottom-left-radius: 4px; }
+  .assistant.escalation { background: var(--danger-soft); border: 2px solid var(--danger); }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .meta a { color: var(--brand); }
+  form.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  input, select, button, textarea { font: inherit; }
+  input[type=text], select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; width: 100%; }
+  button { padding: 9px 14px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); padding: 4px 8px; font-size: 13px; }
+  button:disabled { opacity: .6; cursor: default; }
+  aside { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  aside h2 { font-size: 15px; margin: 0; }
+  .med { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .med b { display: block; }
+  .med .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat { font-size: 28px; font-weight: 700; color: var(--brand); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 4px; }
+  .chip { font-size: 13px; background: var(--brand-soft); color: var(--brand); border: 0; padding: 5px 10px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💊 PharmAssist-Chat</h1>
+  <span class="tag">Medication adherence &amp; side-effect coach · openFDA · Claude</span>
+  <span style="flex:1"></span>
+  <select id="locale" title="Region for emergency numbers" style="width:auto">
+    <option value="AU">AU (000)</option><option value="US">US (911)</option><option value="UK">UK (999)</option>
+  </select>
+  <button class="ghost" id="newSession">New session</button>
+</header>
+<div class="disclaimer">Portfolio demo — not medical advice and not a medical device. In an emergency call your local emergency number.</div>
+<main>
+  <section class="card" id="chat">
+    <div id="messages"></div>
+    <div class="chips">
+      <button class="chip" data-q="Add metformin 500 mg at 08:00 and 20:00 with food">Add a medication</button>
+      <button class="chip" data-q="I've been feeling dizzy since starting lisinopril. Is that a known side effect?">Ask about a side effect</button>
+      <button class="chip" data-q="How has my adherence been this week?">Check adherence</button>
+    </div>
+    <form class="composer" id="composer">
+      <input type="text" id="input" placeholder="Describe a symptom, log a dose, or ask about your schedule…" autocomplete="off" />
+      <button id="send">Send</button>
+    </form>
+  </section>
+  <aside class="card">
+    <div>
+      <h2>Adherence (7 days)</h2>
+      <div class="stat" id="adherence">—</div>
+    </div>
+    <div>
+      <h2>My medications</h2>
+      <div id="meds" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+    </div>
+    <form id="medForm" style="display:flex;flex-direction:column;gap:6px">
+      <h2>Add medication</h2>
+      <input type="text" id="medName" placeholder="Name (e.g. atorvastatin)" required />
+      <div class="grid2">
+        <input type="text" id="medDose" placeholder="Dose (e.g. 20 mg)" />
+        <input type="text" id="medTimes" placeholder="Times e.g. 08:00,20:00" />
+      </div>
+      <input type="text" id="medInstr" placeholder="Instructions (e.g. with food)" />
+      <button>Save</button>
+    </form>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let sessionId = localStorage.getItem("pharmassist_session");
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+  return res.json();
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function renderMarkdown(s) { return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+
+function addMessage(role, text, extra = {}) {
+  const div = document.createElement("div");
+  div.className = `msg ${role}` + (extra.escalated ? " escalation" : "");
+  div.innerHTML = renderMarkdown(text);
+  if (extra.tool_calls && extra.tool_calls.length) {
+    const m = document.createElement("div");
+    m.className = "meta";
+    m.textContent = "Tools used: " + extra.tool_calls.map(t => t.name).join(", ");
+    div.appendChild(m);
+  }
+  (extra.sources || []).forEach(src => {
+    if (!src.url) return;
+    const m = document.createElement("div");
+    m.className = "meta";
+    m.innerHTML = `Source: <a href="${escapeHtml(src.url)}" target="_blank" rel="noopener">FDA label for ${escapeHtml(src.drug)}</a>`;
+    div.appendChild(m);
+  });
+  $("messages").appendChild(div);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+async function ensureSession(forceNew = false) {
+  if (sessionId && !forceNew) {
+    try {
+      const h = await api(`/api/sessions/${sessionId}/history`);
+      $("messages").innerHTML = "";
+      h.messages.forEach(m => addMessage(m.role, m.content));
+      if (!h.messages.length) greet();
+      return refreshSide();
+    } catch { /* session missing: create one */ }
+  }
+  const s = await api("/api/sessions", { method: "POST", body: JSON.stringify({ locale: $("locale").value }) });
+  sessionId = s.session_id;
+  localStorage.setItem("pharmassist_session", sessionId);
+  $("messages").innerHTML = "";
+  greet();
+  refreshSide();
+}
+
+function greet() {
+  addMessage("assistant", "Hi! I'm PharmAssist. I can help you keep track of your medication schedule and check whether a symptom is listed on your medicine's FDA label. What would you like to do?");
+}
+
+async function refreshSide() {
+  const { medications } = await api(`/api/sessions/${sessionId}/medications`);
+  const box = $("meds");
+  box.innerHTML = medications.length ? "" : '<span class="meta">No medications yet.</span>';
+  medications.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "med";
+    el.innerHTML = `<b>${escapeHtml(m.name)} ${m.dose ? "· " + escapeHtml(m.dose) : ""}</b>
+      <span class="meta">${m.times.join(", ") || "no times set"}${m.instructions ? " · " + escapeHtml(m.instructions) : ""}</span>
+      <div class="row"></div>`;
+    const row = el.querySelector(".row");
+    (m.times.length ? m.times : [null]).forEach(t => {
+      const b = document.createElement("button");
+      b.className = "ghost";
+      b.textContent = `✓ Taken${t ? " " + t : ""}`;
+      b.onclick = async () => {
+        await api(`/api/sessions/${sessionId}/doses`, { method: "POST", body: JSON.stringify({ medication_name: m.name, status: "taken", scheduled_time: t }) });
+        b.disabled = true; b.textContent = "Logged"; refreshAdherence();
+      };
+      row.appendChild(b);
+    });
+    box.appendChild(el);
+  });
+  refreshAdherence();
+}
+
+async function refreshAdherence() {
+  const a = await api(`/api/sessions/${sessionId}/adherence?days=7`);
+  $("adherence").textContent = a.overall_adherence_percent == null ? "—" : `${a.overall_adherence_percent}%`;
+}
+
+$("composer").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (!text) return;
+  $("input").value = "";
+  addMessage("user", text);
+  $("send").disabled = true;
+  try {
+    const r = await api("/api/chat", { method: "POST", body: JSON.stringify({ session_id: sessionId, message: text }) });
+    addMessage("assistant", r.reply, r);
+    if (r.tool_calls.some(t => ["add_medication", "log_dose"].includes(t.name))) refreshSide();
+  } catch (err) {
+    addMessage("assistant", "Error: " + err.message);
+  } finally {
+    $("send").disabled = false;
+  }
+});
+
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("input").value = c.dataset.q; $("input").focus(); });
+
+$("medForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const times = $("medTimes").value.split(",").map(s => s.trim()).filter(Boolean);
+  try {
+    await api(`/api/sessions/${sessionId}/medications`, { method: "POST", body: JSON.stringify({
+      name: $("medName").value, dose: $("medDose").value || null, times, instructions: $("medInstr").value || null }) });
+    e.target.reset();
+    refreshSide();
+  } catch (err) { alert(err.message); }
+});
+
+$("newSession").onclick = () => ensureSession(true);
+ensureSession();
+</script>
+</body>
+</html>

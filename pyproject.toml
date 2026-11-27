@@ -1,0 +1,16 @@
+[project]
+name = "pharmassist-chat"
+version = "1.0.0"
+description = "Medication adherence & side-effect coach: FastAPI + openFDA + SQLite + Claude with deterministic red-flag escalation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ahmad Jamal El-Youssef" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
